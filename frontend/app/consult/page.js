@@ -84,8 +84,8 @@ export default function ConsultPage() {
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(28, (el.clientWidth || 600) / (el.clientHeight || 420), 0.1, 50);
-    camera.position.set(0, 1.45, 2.05);
-    camera.lookAt(0, 1.32, 0);
+    camera.position.set(0, 1.42, 2.6);
+    camera.lookAt(0, 1.28, 0);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
     const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(1.5, 2.5, 2); scene.add(key);
     const fill = new THREE.DirectionalLight(0xddeeff, 0.8); fill.position.set(-2, 1.5, 1.5); scene.add(fill);
@@ -104,8 +104,8 @@ export default function ConsultPage() {
     // T-pose -> arms down
     model.updateMatrixWorld(true);
     const zAxis = new THREE.Vector3(0, 0, 1);
-    if (bones.LeftArm) bones.LeftArm.rotateOnWorldAxis(zAxis, -1.2);
-    if (bones.RightArm) bones.RightArm.rotateOnWorldAxis(zAxis, 1.2);
+    if (bones.LeftArm) bones.LeftArm.rotateOnWorldAxis(zAxis, -1.38);
+    if (bones.RightArm) bones.RightArm.rotateOnWorldAxis(zAxis, 1.38);
     const head = bones.Head, neck = bones.Neck, spine = bones.Spine2 || bones.Spine;
     const clock = new THREE.Clock();
     renderer.setAnimationLoop(() => {
