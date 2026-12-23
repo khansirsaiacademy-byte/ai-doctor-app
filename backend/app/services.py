@@ -202,6 +202,8 @@ async def _frappe(client, method, path, **kw):
         os.getenv("FRAPPE_API_KEY", "").strip(),
         os.getenv("FRAPPE_API_SECRET", "").strip())}
     resp = await client.request(method, f"{base}{path}", headers=headers, timeout=20, **kw)
+    if resp.status_code >= 400:
+        raise RuntimeError(f"Frappe {resp.status_code} {path}: {resp.text[:500]}")
     resp.raise_for_status()
     return resp.json()
 
@@ -240,9 +242,15 @@ async def sync_appointment_to_frappe(appt: dict) -> dict:
                     "mobile": appt.get("phone") or "", "status": "Active"})
                 patient = created["data"]["name"]
             time_slot = (appt.get("time_slot") or "10:00").strip()
-            appt_time = time_slot.split("-")[0].strip()
-            if len(appt_time) == 5:
-                appt_time += ":00"
+            raw_time = time_slot.split("-")[0].strip()
+            appt_time = "10:00:00"
+            for fmt in ("%I:%M %p", "%I:%M%p", "%H:%M", "%H:%M:%S"):
+                try:
+                    from datetime import datetime as _dt
+                    appt_time = _dt.strptime(raw_time, fmt).strftime("%H:%M:%S")
+                    break
+                except ValueError:
+                    continue
             created = await _frappe(client, "POST", "/api/resource/Patient Appointment", json={
                 "patient": patient,
                 "appointment_type": "General",
