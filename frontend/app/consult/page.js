@@ -77,6 +77,7 @@ export default function ConsultPage() {
     const THREE = await import(/* webpackIgnore: true */ "three");
     const { GLTFLoader } = await import(/* webpackIgnore: true */ "three/addons/loaders/GLTFLoader.js");
     const el = canvasRef.current;
+    el.innerHTML = ""; // remove TalkingHead's blank canvas (not React-managed)
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(el.clientWidth || 600, el.clientHeight || 420);
