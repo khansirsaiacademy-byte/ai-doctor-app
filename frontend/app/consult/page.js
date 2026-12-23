@@ -11,6 +11,7 @@ function base64ToArrayBuffer(b64) {
 
 export default function ConsultPage() {
   const avatarRef = useRef(null);
+  const canvasRef = useRef(null);
   const headRef = useRef(null);
   const speakingRef = useRef(false);
   const recorderRef = useRef(null);
@@ -52,7 +53,7 @@ export default function ConsultPage() {
       // Loaded from CDN via the import map in app/layout.js (TalkingHead 1.8 + three).
       const mod = await import(/* webpackIgnore: true */ "talkinghead");
       const TalkingHead = mod.TalkingHead || mod.default;
-      const head = new TalkingHead(avatarRef.current, {
+      const head = new TalkingHead(canvasRef.current, {
         lipsyncModules: ["en"],
         cameraView: "upper",
       });
@@ -75,8 +76,7 @@ export default function ConsultPage() {
   async function initFallbackViewer(avatarUrl) {
     const THREE = await import(/* webpackIgnore: true */ "three");
     const { GLTFLoader } = await import(/* webpackIgnore: true */ "three/addons/loaders/GLTFLoader.js");
-    const el = avatarRef.current;
-    el.innerHTML = "";
+    const el = canvasRef.current;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(el.clientWidth, el.clientHeight);
@@ -232,6 +232,7 @@ export default function ConsultPage() {
         <section className={cardCls}>
           <div className="relative">
           <div ref={avatarRef} className="relative h-[420px] w-full overflow-hidden rounded-xl bg-gradient-to-b from-teal-50 to-slate-100">
+            <div ref={canvasRef} className="absolute inset-0" />
             {avatarState !== "ready" && (
               <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
                 <div className="text-7xl">👨‍⚕️</div>
