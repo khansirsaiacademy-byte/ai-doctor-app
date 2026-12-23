@@ -55,7 +55,7 @@ def health(db: Session = Depends(get_db)):
 @app.get("/api/config")
 def public_config():
     return {
-        "avatar_url": os.getenv("AVATAR_GLB_URL", "").strip() or "https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.8/avatars/avatarsdk.glb",
+        "avatar_url": os.getenv("AVATAR_GLB_URL", "").strip() or "/avatars/doctor.glb",
         "avatar_is_sample": not os.getenv("AVATAR_GLB_URL", "").strip(),
         "groq_configured": bool(services.groq_key()),
         "webhook_configured": bool(os.getenv("N8N_WEBHOOK_URL", "").strip()),

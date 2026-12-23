@@ -200,7 +200,6 @@ export default function ConsultPage() {
               </div>
             )}
           </div>
-          <img src="/logo.png" alt="Khan Sir's AI Academy" className="pointer-events-none absolute left-3 top-3 h-16 w-16 rounded-full ring-2 ring-amber-300 shadow-lg" />
           <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900/80 px-4 py-1 text-sm font-semibold text-white">Khan Sir's AI Academy — AI Doctor</div>
           </div>
           <div className="mt-4 flex gap-2">
