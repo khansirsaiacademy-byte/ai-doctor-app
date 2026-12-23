@@ -39,6 +39,7 @@ services:
       FRAPPE_API_SECRET: ${FRAPPE_API_SECRET:-}
       FRAPPE_COMPANY: ${FRAPPE_COMPANY:-Khan sir's AI academy}
       FRAPPE_DEPARTMENT: ${FRAPPE_DEPARTMENT:-General Medicine}
+      FRAPPE_PRACTITIONER: ${FRAPPE_PRACTITIONER:-AI Doctor}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-admin-password}
       SECRET_KEY: ${SECRET_KEY:-change-me-long-random-secret}

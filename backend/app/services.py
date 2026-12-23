@@ -251,10 +251,24 @@ async def sync_appointment_to_frappe(appt: dict) -> dict:
                     break
                 except ValueError:
                     continue
+            # ensure a practitioner (HMS requires one on appointments)
+            practitioner = None
+            prac_name = os.getenv("FRAPPE_PRACTITIONER", "AI Doctor").strip()
+            found = await _frappe(client, "GET", "/api/resource/Healthcare Practitioner",
+                                  params={"filters": f'[["first_name","=","{prac_name}"]]',
+                                          "fields": '["name"]', "limit_page_length": 1})
+            rows = found.get("data") or []
+            if rows:
+                practitioner = rows[0]["name"]
+            else:
+                created_p = await _frappe(client, "POST", "/api/resource/Healthcare Practitioner", json={
+                    "first_name": prac_name, "department": department, "status": "Active"})
+                practitioner = created_p["data"]["name"]
             created = await _frappe(client, "POST", "/api/resource/Patient Appointment", json={
                 "patient": patient,
                 "appointment_type": "General",
-                "appointment_for": "Department",
+                "appointment_for": "Practitioner",
+                "practitioner": practitioner,
                 "department": department,
                 "company": company,
                 "appointment_date": appt.get("date"),
