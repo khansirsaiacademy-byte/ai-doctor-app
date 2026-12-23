@@ -34,6 +34,11 @@ services:
       GROQ_STT_MODEL: ${GROQ_STT_MODEL:-whisper-large-v3-turbo}
       AVATAR_GLB_URL: ${AVATAR_GLB_URL:-}
       N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-}
+      FRAPPE_BASE_URL: ${FRAPPE_BASE_URL:-}
+      FRAPPE_API_KEY: ${FRAPPE_API_KEY:-}
+      FRAPPE_API_SECRET: ${FRAPPE_API_SECRET:-}
+      FRAPPE_COMPANY: ${FRAPPE_COMPANY:-Khan sir's AI academy}
+      FRAPPE_DEPARTMENT: ${FRAPPE_DEPARTMENT:-General Medicine}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-admin-password}
       SECRET_KEY: ${SECRET_KEY:-change-me-long-random-secret}

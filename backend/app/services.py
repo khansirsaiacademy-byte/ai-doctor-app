@@ -187,3 +187,77 @@ async def fire_webhook(payload: dict) -> bool:
             return resp.status_code < 400
     except Exception:
         return False
+
+
+# ---------- Frappe Healthcare (HMS) sync ----------
+def frappe_configured() -> bool:
+    return bool(os.getenv("FRAPPE_BASE_URL", "").strip()
+                and os.getenv("FRAPPE_API_KEY", "").strip()
+                and os.getenv("FRAPPE_API_SECRET", "").strip())
+
+
+async def _frappe(client, method, path, **kw):
+    base = os.getenv("FRAPPE_BASE_URL", "").strip().rstrip("/")
+    headers = {"Authorization": "token {}:{}".format(
+        os.getenv("FRAPPE_API_KEY", "").strip(),
+        os.getenv("FRAPPE_API_SECRET", "").strip())}
+    resp = await client.request(method, f"{base}{path}", headers=headers, timeout=20, **kw)
+    resp.raise_for_status()
+    return resp.json()
+
+
+async def sync_appointment_to_frappe(appt: dict) -> dict:
+    """Create Patient + Patient Appointment in Frappe Healthcare. Graceful failure."""
+    if not frappe_configured():
+        return {"frappe_synced": False, "frappe_error": "not configured"}
+    import httpx
+    company = os.getenv("FRAPPE_COMPANY", "Khan sir's AI academy").strip()
+    department = os.getenv("FRAPPE_DEPARTMENT", "General Medicine").strip()
+    try:
+        async with httpx.AsyncClient() as client:
+            # ensure department + appointment type
+            for doctype, doc in [
+                ("Medical Department", {"department": department}),
+                ("Appointment Type", {"appointment_type": "General"}),
+            ]:
+                try:
+                    await _frappe(client, "POST", f"/api/resource/{doctype}", json=doc)
+                except Exception:
+                    pass  # already exists
+            # find or create patient by mobile, else by name
+            patient = None
+            if appt.get("phone"):
+                found = await _frappe(client, "GET", "/api/resource/Patient",
+                                      params={"filters": f'[["mobile","=","{appt["phone"]}"]]',
+                                              "fields": '["name"]', "limit_page_length": 1})
+                rows = found.get("data") or []
+                if rows:
+                    patient = rows[0]["name"]
+            if not patient:
+                first = (appt.get("patient_name") or "Patient").strip()
+                created = await _frappe(client, "POST", "/api/resource/Patient", json={
+                    "first_name": first, "sex": "Other",
+                    "mobile": appt.get("phone") or "", "status": "Active"})
+                patient = created["data"]["name"]
+            time_slot = (appt.get("time_slot") or "10:00").strip()
+            appt_time = time_slot.split("-")[0].strip()
+            if len(appt_time) == 5:
+                appt_time += ":00"
+            created = await _frappe(client, "POST", "/api/resource/Patient Appointment", json={
+                "patient": patient,
+                "appointment_type": "General",
+                "appointment_for": "Department",
+                "department": department,
+                "company": company,
+                "appointment_date": appt.get("date"),
+                "appointment_time": appt_time,
+                "status": "Open",
+                "notes": f"Booked via AI Doctor consult. Reason: {appt.get('reason') or '-'}; "
+                         f"Phone: {appt.get('phone') or '-'}; Slot: {time_slot}",
+            })
+            return {"frappe_synced": True, "frappe_patient": patient,
+                    "frappe_appointment": created["data"]["name"]}
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).exception("Frappe sync failed: %s", exc)
+        return {"frappe_synced": False, "frappe_error": str(exc)[:300]}

@@ -77,7 +77,7 @@ def login(payload: schemas.LoginIn):
 
 
 @app.post("/api/appointments", status_code=201)
-def create_appointment(payload: schemas.AppointmentIn, db: Session = Depends(get_db)):
+async def create_appointment(payload: schemas.AppointmentIn, db: Session = Depends(get_db)):
     """Public booking (used by /consult 'Book Real Doctor Appointment' and dashboard)."""
     if not payload.patient_name.strip() or not payload.date or not payload.time_slot:
         raise HTTPException(status_code=422, detail="patient_name, date and time_slot are required")
@@ -89,7 +89,9 @@ def create_appointment(payload: schemas.AppointmentIn, db: Session = Depends(get
     db.add(appt)
     db.commit()
     db.refresh(appt)
-    return appt.to_dict()
+    result = appt.to_dict()
+    result.update(await services.sync_appointment_to_frappe(result))
+    return result
 
 
 # ---------- consult (public) ----------
