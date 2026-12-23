@@ -111,12 +111,12 @@ async def groq_transcribe(audio_bytes: bytes, filename: str, content_type: str) 
 def _pick_voice(text: str) -> str:
     # Devanagari or common Hinglish words -> Hindi voice, else Indian English.
     if re.search(r"[\u0900-\u097F]", text):
-        return os.getenv("EDGE_TTS_VOICE_HI", "hi-IN-SwaraNeural")
+        return os.getenv("EDGE_TTS_VOICE_HI", "hi-IN-MadhurNeural")
     hinglish = ["hai", "kripya", "aap", "bukhaar", "dard", "doctor se", "karwayein", "nahi", "ho sakta"]
     low = text.lower()
     if sum(1 for w in hinglish if w in low) >= 2:
-        return os.getenv("EDGE_TTS_VOICE_HI", "hi-IN-SwaraNeural")
-    return os.getenv("EDGE_TTS_VOICE_EN", "en-IN-NeerjaNeural")
+        return os.getenv("EDGE_TTS_VOICE_HI", "hi-IN-MadhurNeural")
+    return os.getenv("EDGE_TTS_VOICE_EN", "en-IN-PrabhatNeural")
 
 
 def word_timings(text: str):
@@ -130,6 +130,8 @@ def word_timings(text: str):
         t += dur
     return words, wtimes, wdurations
 
+
+TTS_ENGINE = {"last": None}
 
 async def synthesize_tts(text: str):
     """Return (audio_base64_or_None, words, wtimes, wdurations). Never raises."""
@@ -151,6 +153,7 @@ async def synthesize_tts(text: str):
         audio = b"".join(chunks)
         if not audio:
             raise RuntimeError("edge-tts returned no audio")
+        TTS_ENGINE["last"] = "edge-tts"
         return base64.b64encode(audio).decode(), words, wtimes, wdurations
     except Exception as exc:
         logger.warning("edge-tts failed, trying gTTS: %s", exc)
@@ -167,6 +170,7 @@ async def synthesize_tts(text: str):
         )
         audio = buf.getvalue()
         if audio:
+            TTS_ENGINE["last"] = "gtts"
             return base64.b64encode(audio).decode(), words, wtimes, wdurations
     except Exception as exc:
         logger.warning("gTTS failed: %s", exc)

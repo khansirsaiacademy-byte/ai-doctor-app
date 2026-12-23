@@ -20,7 +20,7 @@ export default function Home() {
   ];
   return (
     <div>
-      <h1 className="text-3xl font-bold text-slate-900">AI Doctor Management &amp; Consultation</h1>
+      <div className="flex items-center gap-4"><img src="/logo.png" alt="Khan Sir's AI Academy" className="h-20 w-20 rounded-full ring-2 ring-amber-300" /><div><p className="font-semibold text-teal-700">Khan Sir's AI Academy</p><h1 className="text-3xl font-bold text-slate-900">AI Doctor Management &amp; Consultation</h1></div></div>
       <p className="mt-2 max-w-2xl text-slate-600">
         Self-hosted clinic system: doctor dashboard, patient tracking with red-flag alerts,
         and a 3D AI doctor avatar for free initial triage (Hindi/Hinglish + English).

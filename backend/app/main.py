@@ -106,6 +106,7 @@ async def _consult_reply(message: str, history=None):
         "audio_format": "mp3" if audio_b64 else None,
         "words": words, "wtimes": wtimes, "wdurations": wdurations,
         "groq_configured": bool(services.groq_key()),
+        "tts_engine": services.TTS_ENGINE.get("last"),
         "disclaimer": services.DISCLAIMER,
     }
 
