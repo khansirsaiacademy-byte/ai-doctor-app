@@ -70,26 +70,36 @@ export default function ConsultPage() {
   }
 
   async function speak(data) {
-    if (!data.audio_base64) return;
-    try {
-      if (headRef.current && avatarState === "ready") {
-        await headRef.current.speakAudio({
-          audio: base64ToArrayBuffer(data.audio_base64),
-          words: data.words || [],
-          wtimes: data.wtimes || [],
-          wdurations: data.wdurations || [],
-        });
-        return;
-      }
-      throw new Error("avatar not ready");
-    } catch {
-      // Fallback: plain audio playback without lip-sync.
+    if (data.audio_base64) {
       try {
-        const blob = new Blob([base64ToArrayBuffer(data.audio_base64)], { type: "audio/mpeg" });
-        const audio = new Audio(URL.createObjectURL(blob));
-        await audio.play();
-      } catch {}
+        if (headRef.current) {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const buffer = await ctx.decodeAudioData(base64ToArrayBuffer(data.audio_base64));
+          await headRef.current.speakAudio({
+            audio: buffer,
+            words: data.words || [],
+            wtimes: data.wtimes || [],
+            wdurations: data.wdurations || [],
+          });
+          return;
+        }
+        throw new Error("avatar not ready");
+      } catch {
+        try {
+          const blob = new Blob([base64ToArrayBuffer(data.audio_base64)], { type: "audio/mpeg" });
+          await new Audio(URL.createObjectURL(blob)).play();
+          return;
+        } catch {}
+      }
     }
+    // Last fallback: browser voice so the doctor still speaks.
+    try {
+      const text = (data.reply || "").replace(/\[Demo fallback[^\]]*\]\s*/g, "");
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = /[\u0900-\u097F]|hai|aap|bukhar|dard/i.test(text) ? "hi-IN" : "en-IN";
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+    } catch {}
   }
 
   async function handleReply(data, userText) {
@@ -177,9 +187,7 @@ export default function ConsultPage() {
                 {avatarState === "loading" && <p className="mt-3 text-sm text-slate-500">Loading 3D doctor avatar…</p>}
                 {avatarState === "placeholder" && (
                   <p className="mt-3 text-sm text-slate-600">
-                    3D avatar not configured yet. Set <code className="rounded bg-slate-200 px-1">AVATAR_GLB_URL</code> to
-                    your Ready Player Me .glb URL (with <code className="rounded bg-slate-200 px-1">?morphTargets=ARKit,Oculus Visemes</code>)
-                    in Coolify and redeploy. Text/voice triage below still works with voice reply.
+                    Loading the 3D doctor avatar. Text/voice triage below works with voice reply.
                   </p>
                 )}
                 {avatarState === "error" && (

@@ -150,10 +150,27 @@ async def synthesize_tts(text: str):
         await asyncio.wait_for(_collect(), timeout=30)
         audio = b"".join(chunks)
         if not audio:
-            return None, words, wtimes, wdurations
+            raise RuntimeError("edge-tts returned no audio")
         return base64.b64encode(audio).decode(), words, wtimes, wdurations
-    except Exception:
-        return None, words, wtimes, wdurations
+    except Exception as exc:
+        logger.warning("edge-tts failed, trying gTTS: %s", exc)
+    # Fallback: gTTS (Google Translate TTS) — edge-tts endpoint is blocked on some VPS networks.
+    try:
+        import io
+        from gtts import gTTS
+
+        spoken = re.sub(r"\[Demo fallback[^\]]*\]\s*", "", text)
+        lang = "hi" if _pick_voice(spoken).startswith("hi") else "en"
+        buf = io.BytesIO()
+        await asyncio.wait_for(
+            asyncio.to_thread(lambda: gTTS(spoken[:900], lang=lang).write_to_fp(buf)), timeout=30
+        )
+        audio = buf.getvalue()
+        if audio:
+            return base64.b64encode(audio).decode(), words, wtimes, wdurations
+    except Exception as exc:
+        logger.warning("gTTS failed: %s", exc)
+    return None, words, wtimes, wdurations
 
 
 async def fire_webhook(payload: dict) -> bool:
