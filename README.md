@@ -7,7 +7,7 @@ Lightweight, self-hosted, **100% CPU** clinic web app. No GPU libraries.
 | Frontend | Next.js 14 (App Router) + Tailwind CSS, `met4citizen/TalkingHead` 1.8 (WebGL, client-side lip-sync) |
 | Backend | Python 3.12 FastAPI + SQLAlchemy |
 | Database | PostgreSQL 16 (persistent Docker volume) |
-| AI brain + STT | Groq free API — `llama-3.3-70b-versatile` (triage chat), `whisper-large-v3-turbo` (Hindi/Hinglish voice) |
+| AI brain + STT | Groq free API — `openai/gpt-oss-120b` (triage chat), `whisper-large-v3-turbo` (Hindi/Hinglish voice) |
 | Doctor voice | `edge-tts` (hi-IN / en-IN neural voices, zero cost) |
 | Alerts | Red-flag webhook → your n8n + Evolution API (WhatsApp) |
 

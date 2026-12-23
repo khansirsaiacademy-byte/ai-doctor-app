@@ -1,14 +1,16 @@
 """Groq LLM/STT, edge-tts voice, n8n webhook. All degrade gracefully."""
 import asyncio
+import logging
 import base64
 import os
 import re
 
 import httpx
 
+logger = logging.getLogger(__name__)
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_STT_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
-GROQ_LLM_MODEL = os.getenv("GROQ_LLM_MODEL", "llama-3.3-70b-versatile")
+GROQ_LLM_MODEL = os.getenv("GROQ_LLM_MODEL", "openai/gpt-oss-120b")
 GROQ_STT_MODEL = os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo")
 
 DISCLAIMER = (
@@ -84,6 +86,8 @@ async def groq_chat(message: str, history=None) -> str:
             headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
             json={"model": GROQ_LLM_MODEL, "messages": messages, "temperature": 0.3, "max_tokens": 500},
         )
+        if resp.status_code >= 400:
+            logger.error("Groq chat failed %s: %s", resp.status_code, resp.text[:500])
         resp.raise_for_status()
         data = resp.json()
     return data["choices"][0]["message"]["content"].strip()

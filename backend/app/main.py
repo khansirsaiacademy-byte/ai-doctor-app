@@ -95,8 +95,9 @@ def create_appointment(payload: schemas.AppointmentIn, db: Session = Depends(get
 async def _consult_reply(message: str, history=None):
     try:
         reply = await services.groq_chat(message, history)
-    except Exception:
-        reply = services.fallback_triage(message)
+    except Exception as exc:
+        import logging; logging.getLogger(__name__).exception("Consult AI failed, using fallback: %s", exc)
+        reply = services.fallback_triage(message).replace("GROQ_API_KEY not configured", "AI service temporarily unavailable")
     audio_b64, words, wtimes, wdurations = await services.synthesize_tts(reply)
     return {
         "reply": reply,
