@@ -200,7 +200,6 @@ export default function ConsultPage() {
               </div>
             )}
           </div>
-          <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900/80 px-4 py-1 text-sm font-semibold text-white">Khan Sir's AI Academy — AI Doctor</div>
           </div>
           <div className="mt-4 flex gap-2">
             <button onClick={toggleMic} disabled={busy}
