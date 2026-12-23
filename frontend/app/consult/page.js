@@ -12,6 +12,7 @@ function base64ToArrayBuffer(b64) {
 export default function ConsultPage() {
   const avatarRef = useRef(null);
   const headRef = useRef(null);
+  const speakingRef = useRef(false);
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
   const [config, setConfig] = useState(null);
@@ -63,10 +64,56 @@ export default function ConsultPage() {
       await head.showAvatar({ url, body: "M", avatarMood: "neutral", lipsyncLang: "en" });
       setAvatarState("ready");
     } catch (e) {
-      console.error("TalkingHead init failed", e);
-      setAvatarState("error");
-      setAvatarError(String(e?.message || e));
+      // Avatar without blend shapes (e.g. Avaturn free export): custom viewer
+      // with idle sway + head movement while speaking.
+      console.warn("TalkingHead unavailable, using fallback viewer", e);
+      try { await initFallbackViewer(avatarUrl); }
+      catch (e2) { setAvatarState("error"); setAvatarError(String(e2?.message || e2)); }
     }
+  }
+
+  async function initFallbackViewer(avatarUrl) {
+    const THREE = await import(/* webpackIgnore: true */ "three");
+    const { GLTFLoader } = await import(/* webpackIgnore: true */ "three/addons/loaders/GLTFLoader.js");
+    const el = avatarRef.current;
+    el.innerHTML = "";
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(el.clientWidth, el.clientHeight);
+    el.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(28, el.clientWidth / el.clientHeight, 0.1, 50);
+    camera.position.set(0, 1.52, 1.35);
+    camera.lookAt(0, 1.38, 0);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+    const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(1.5, 2.5, 2); scene.add(key);
+    const fill = new THREE.DirectionalLight(0xddeeff, 0.8); fill.position.set(-2, 1.5, 1.5); scene.add(fill);
+    const gltf = await new GLTFLoader().loadAsync(avatarUrl);
+    const model = gltf.scene;
+    scene.add(model);
+    const bones = {};
+    model.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+    // T-pose -> arms down
+    if (bones.LeftArm) bones.LeftArm.rotation.z += 1.15;
+    if (bones.RightArm) bones.RightArm.rotation.z -= 1.15;
+    if (bones.LeftForeArm) bones.LeftForeArm.rotation.z += 0.15;
+    if (bones.RightForeArm) bones.RightForeArm.rotation.z -= 0.15;
+    const head = bones.Head, neck = bones.Neck, spine = bones.Spine2 || bones.Spine;
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => {
+      const t = clock.getElapsedTime();
+      const speaking = speakingRef.current;
+      if (head) {
+        head.rotation.y = Math.sin(t * 0.6) * 0.08;
+        head.rotation.x = speaking ? Math.sin(t * 7) * 0.045 + 0.03 : Math.sin(t * 0.9) * 0.02;
+        head.rotation.z = Math.sin(t * 0.5) * 0.03;
+      }
+      if (spine) spine.rotation.y = Math.sin(t * 0.4) * 0.03;
+      model.position.y = Math.sin(t * 1.6) * 0.004;
+      renderer.render(scene, camera);
+    });
+    headRef.current = null;
+    setAvatarState("ready");
   }
 
   async function speak(data) {
@@ -87,9 +134,12 @@ export default function ConsultPage() {
       } catch {
         try {
           const blob = new Blob([base64ToArrayBuffer(data.audio_base64)], { type: "audio/mpeg" });
-          await new Audio(URL.createObjectURL(blob)).play();
+          const audio = new Audio(URL.createObjectURL(blob));
+          speakingRef.current = true;
+          audio.onended = () => { speakingRef.current = false; };
+          await audio.play();
           return;
-        } catch {}
+        } catch { speakingRef.current = false; }
       }
     }
     // Last fallback: browser voice so the doctor still speaks.
