@@ -21,7 +21,7 @@ DISCLAIMER = (
 )
 
 SYSTEM_PROMPT = """You are a safe AI medical triage assistant for a doctor's clinic in India.
-Reply in the same language style as the patient: Hindi/Hinglish (Roman Hindi) if they use it, otherwise simple English. Keep replies short (max ~120 words), warm and clear.
+Reply in the same language style as the patient: Hindi/Hinglish (Roman Hindi) if they use it, otherwise simple English. Keep replies short (max ~100 words), warm and clear. Never repeat a word or phrase; write each sentence once and stop.
 
 STRICT SAFETY RULES:
 - You ONLY do initial symptom triage and basic general guidance. You are NOT a doctor.
@@ -84,7 +84,7 @@ async def groq_chat(message: str, history=None) -> str:
         resp = await client.post(
             GROQ_CHAT_URL,
             headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-            json={"model": GROQ_LLM_MODEL, "messages": messages, "temperature": 0.3, "max_tokens": 500},
+            json={"model": GROQ_LLM_MODEL, "messages": messages, "temperature": 0.4, "max_tokens": 350, "frequency_penalty": 0.6, "presence_penalty": 0.3},
         )
         if resp.status_code >= 400:
             logger.error("Groq chat failed %s: %s", resp.status_code, resp.text[:500])
