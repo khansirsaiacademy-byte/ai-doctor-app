@@ -79,10 +79,10 @@ export default function ConsultPage() {
     const el = canvasRef.current;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(el.clientWidth, el.clientHeight);
+    renderer.setSize(el.clientWidth || 600, el.clientHeight || 420);
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(28, el.clientWidth / el.clientHeight, 0.1, 50);
+    const camera = new THREE.PerspectiveCamera(28, (el.clientWidth || 600) / (el.clientHeight || 420), 0.1, 50);
     camera.position.set(0, 1.52, 1.35);
     camera.lookAt(0, 1.38, 0);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
@@ -92,7 +92,14 @@ export default function ConsultPage() {
     const model = gltf.scene;
     scene.add(model);
     const bones = {};
-    model.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+    model.traverse((o) => {
+      if (o.isBone) bones[o.name] = o;
+      if (o.isMesh || o.isSkinnedMesh) {
+        o.frustumCulled = false;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => { if (m) { m.metalness = 0; m.roughness = 0.85; } });
+      }
+    });
     // T-pose -> arms down
     if (bones.LeftArm) bones.LeftArm.rotation.z += 1.15;
     if (bones.RightArm) bones.RightArm.rotation.z -= 1.15;
